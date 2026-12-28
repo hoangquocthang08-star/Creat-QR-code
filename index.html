@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trình Tạo Mã QR Liên Kết</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --ring: rgba(37, 99, 235, 0.18);
+      --radius: 16px;
+      --shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.12);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 17px;
+      box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.45);
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: clamp(20px, 3vw, 26px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .header p {
+      margin: 2px 0 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .status {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      font-size: 14px;
+      font-weight: 500;
+      border: 1px solid transparent;
+    }
+    .status.show { display: flex; }
+    .status.info { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+    .status.success { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+    .status.warning { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+    .status.error { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .card-title {
+      margin: 0 0 14px;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .chip:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #334155;
+    }
+
+    textarea, input[type="text"], select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    textarea {
+      min-height: 86px;
+      resize: vertical;
+    }
+
+    textarea:focus, input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px var(--ring);
+    }
+
+    .hint {
+      margin-top: 5px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 6px;
+    }
+
+    @media (max-width: 520px) {
+      .options-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 7px 10px;
+      background: #fff;
+    }
+
+    input[type="color"] {
+      width: 34px;
+      height: 30px;
+      border: none;
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .color-hex {
+      font-size: 12.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #475569;
+    }
+
+    .contrast-note {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: none;
+      border: 1px solid #fde68a;
+      background: #fffbeb;
+      color: #92400e;
+    }
+    .contrast-note.show {
+      display: block;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 520px) {
+      .actions {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #fff;
+      color: var(--text);
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-soft);
+      border-color: #cbd5e1;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      grid-column: 1 / -1;
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      padding: 12px 16px;
+      box-shadow: 0 8px 18px -8px rgba(37, 99, 235, 0.7);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-success {
+      background: #059669;
+      border-color: #059669;
+      color: #fff;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #047857;
+      border-color: #047857;
+    }
+
+    .preview-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .qr-frame {
+      width: 100%;
+      min-height: 310px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      overflow: hidden;
+    }
+
+    #qrCanvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 12px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+      display: none;
+    }
+
+    #qrCanvas.show {
+      display: block;
+    }
+
+    .qr-label {
+      margin-top: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-word;
+      max-width: 100%;
+      display: none;
+    }
+
+    .qr-label.show {
+      display: block;
+    }
+
+    .empty-msg {
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 280px;
+    }
+
+    .meta {
+      margin-top: 12px;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .encoded-url {
+      margin-top: 8px;
+      width: 100%;
+      font-size: 12px;
+      color: #475569;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      word-break: break-all;
+      text-align: left;
+    }
+
+    /* Vùng ẩn để qrcodejs dựng ma trận chuẩn */
+    #qrScratch {
+      position: fixed;
+      left: -9999px;
+      top: -9999px;
+      visibility: hidden;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">QR</div>
+        <div>
+          <h1>Trình Tạo Mã QR Liên Kết</h1>
+          <p>Quét bằng camera điện thoại để hiện ngay gợi ý mở trình duyệt</p>
+        </div>
+      </div>
+      <span class="badge">Chuẩn URL · qrcodejs</span>
+    </header>
+
+    <div id="statusBox" class="status info" role="status" aria-live="polite">
+      <span id="statusText"></span>
+    </div>
+
+    <main class="grid">
+      <section class="card" aria-label="Thiết lập mã QR liên kết">
+        <h2 class="card-title">1. Liên kết &amp; Tùy chỉnh</h2>
+
+        <div class="presets" aria-label="Mẫu liên kết nhanh">
+          <button type="button" class="chip" data-url="https://example.com" data-name="Website">URL</button>
+          <button type="button" class="chip" data-url="https://docs.google.com" data-name="Tài liệu">Docs</button>
+          <button type="button" class="chip" data-url="https://www.youtube.com" data-name="YouTube">YouTube</button>
+          <button type="button" class="chip" data-url="https://forms.gle" data-name="Biểu mẫu">Form</button>
+        </div>
+
+        <div class="field">
+          <label for="qrContent">Liên kết / URL *</label>
+          <textarea id="qrContent" placeholder="Nhập liên kết (https://example.com hoặc example.com)...">https://example.com</textarea>
+          <div class="hint">Tự động xóa khoảng trắng/xuống dòng và thêm <code>https://</code> nếu thiếu giao thức. Tên không mã hóa vào QR.</div>
+        </div>
+
+        <div class="field">
+          <label for="qrName">Tên (tùy chọn)</label>
+          <input type="text" id="qrName" maxlength="80" placeholder="Ví dụ: Slide Bài Giảng, Form Đăng Ký..." />
+          <div class="hint">Hiển thị dưới mã QR, vẽ lên ảnh PNG xuất ra và dùng làm tên file tải về.</div>
+        </div>
+
+        <div class="options-grid">
+          <div class="field">
+            <label for="qrSize">Kích thước mã QR (px)</label>
+            <select id="qrSize">
+              <option value="220">220 × 220 px</option>
+              <option value="280" selected>280 × 280 px</option>
+              <option value="360">360 × 360 px</option>
+              <option value="480">480 × 480 px</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="qrEcc">Mức sửa lỗi</label>
+            <select id="qrEcc">
+              <option value="L">L — Thấp (7%)</option>
+              <option value="M" selected>M — Trung bình (15%)</option>
+              <option value="Q">Q — Khá (25%)</option>
+              <option value="H">H — Cao (30%)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="colorDark">Màu mã QR</label>
+            <div class="color-row">
+              <input type="color" id="colorDark" value="#0f172a" />
+              <span id="colorDarkHex" class="color-hex">#0F172A</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="colorLight">Màu nền</label>
+            <div class="color-row">
+              <input type="color" id="colorLight" value="#ffffff" />
+              <span id="colorLightHex" class="color-hex">#FFFFFF</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="contrastNote" class="contrast-note" role="alert"></div>
+
+        <div class="actions">
+          <button type="button" id="generateBtn" class="btn btn-primary">Tạo mã QR</button>
+          <button type="button" id="downloadBtn" class="btn btn-success" disabled>Tải PNG</button>
+          <button type="button" id="copyBtn" class="btn">Sao chép link</button>
+          <button type="button" id="resetBtn" class="btn">Đặt lại</button>
+        </div>
+      </section>
+
+      <section class="card preview-wrap" aria-label="Xem trước mã QR">
+        <h2 class="card-title" style="width: 100%;">
+          <span>2. Xem trước</span>
+          <span id="eccBadge" style="font-size: 12px; color: var(--muted); font-weight: 500;">ECC: M</span>
+        </h2>
+
+        <div class="qr-frame">
+          <canvas id="qrCanvas" width="336" height="336"></canvas>
+          <div id="qrLabel" class="qr-label"></div>
+          <div id="emptyMsg" class="empty-msg">Nhập liên kết hợp lệ và bấm <strong>Tạo mã QR</strong>.</div>
+        </div>
+
+        <div id="encodedUrl" class="encoded-url">Payload QR: https://example.com</div>
+
+        <div class="meta">
+          <span id="filePreview">File: qr-code.png</span>
+          <span id="quietPreview">Quiet Zone ≥ 28px</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="qrScratch" aria-hidden="true"></div>
+
+  <!-- Nạp thư viện QRCode chuẩn: cdnjs chính, jsDelivr dự phòng -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    if (typeof window.QRCode === 'undefined') {
+      const fallback = document.createElement('script');
+      fallback.src = 'https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
+      fallback.async = false;
+      document.head.appendChild(fallback);
+    }
+  </script>
+
+  <script>
+    (() => {
+      const contentEl = document.getElementById('qrContent');
+      const nameEl = document.getElementById('qrName');
+      const sizeEl = document.getElementById('qrSize');
+      const eccEl = document.getElementById('qrEcc');
+      const colorDarkEl = document.getElementById('colorDark');
+      const colorLightEl = document.getElementById('colorLight');
+      const colorDarkHexEl = document.getElementById('colorDarkHex');
+      const colorLightHexEl = document.getElementById('colorLightHex');
+      const contrastNoteEl = document.getElementById('contrastNote');
+
+      const generateBtn = document.getElementById('generateBtn');
+      const downloadBtn = document.getElementById('downloadBtn');
+      const copyBtn = document.getElementById('copyBtn');
+      const resetBtn = document.getElementById('resetBtn');
+
+      const canvas = document.getElementById('qrCanvas');
+      const qrLabelEl = document.getElementById('qrLabel');
+      const emptyMsgEl = document.getElementById('emptyMsg');
+      const eccBadgeEl = document.getElementById('eccBadge');
+      const filePreviewEl = document.getElementById('filePreview');
+      const encodedUrlEl = document.getElementById('encodedUrl');
+      const scratchEl = document.getElementById('qrScratch');
+
+      const statusBoxEl = document.getElementById('statusBox');
+      const statusTextEl = document.getElementById('statusText');
+
+      let statusTimer = null;
+      let hasValidQR = false;
+      let currentNormalizedUrl = '';
+
+      const ECC_MAP = {
+        L: () => (window.QRCode && QRCode.CorrectLevel ? QRCode.CorrectLevel.L : 1),
+        M: () => (window.QRCode && QRCode.CorrectLevel ? QRCode.CorrectLevel.M : 0),
+        Q: () => (window.QRCode && QRCode.CorrectLevel ? QRCode.CorrectLevel.Q : 3),
+        H: () => (window.QRCode && QRCode.CorrectLevel ? QRCode.CorrectLevel.H : 2),
+      };
+
+      function showStatus(message, type = 'info', duration = 4000) {
+        statusBoxEl.className = `status show ${type}`;
+        statusTextEl.textContent = message;
+        if (statusTimer) clearTimeout(statusTimer);
+        if (duration > 0) {
+          statusTimer = setTimeout(() => {
+            statusBoxEl.classList.remove('show');
+          }, duration);
+        }
+      }
+
+      function sanitizeFileName(raw) {
+        const cleaned = String(raw || '')
+          .trim()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-zA-Z0-9_-]+/g, '-')
+          .replace(/^-+|-+$/g, '')
+          .toLowerCase();
+        return (cleaned || 'qr-code') + '.png';
+      }
+
+      function hexToRgb(hex) {
+        const clean = String(hex || '').replace('#', '');
+        if (clean.length !== 6) return { r: 0, g: 0, b: 0 };
+        return {
+          r: parseInt(clean.slice(0, 2), 16),
+          g: parseInt(clean.slice(2, 4), 16),
+          b: parseInt(clean.slice(4, 6), 16),
+        };
+      }
+
+      function relativeLuminance({ r, g, b }) {
+        const toLinear = (v) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+      }
+
+      function contrastRatio(hexA, hexB) {
+        const l1 = relativeLuminance(hexToRgb(hexA));
+        const l2 = relativeLuminance(hexToRgb(hexB));
+        const lighter = Math.max(l1, l2);
+        const darker = Math.min(l1, l2);
+        return (lighter + 0.05) / (darker + 0.05);
+      }
+
+      function checkContrastWarning() {
+        const darkHex = colorDarkEl.value;
+        const lightHex = colorLightEl.value;
+        colorDarkHexEl.textContent = darkHex.toUpperCase();
+        colorLightHexEl.textContent = lightHex.toUpperCase();
+
+        const lumDark = relativeLuminance(hexToRgb(darkHex));
+        const lumLight = relativeLuminance(hexToRgb(lightHex));
+        const ratio = contrastRatio(darkHex, lightHex);
+
+        const messages = [];
+        if (lumDark > lumLight) {
+          messages.push('Màu mã QR đang sáng hơn màu nền (đảo màu) — nhiều camera điện thoại có thể không quét được.');
+        }
+        if (ratio < 3.5) {
+          messages.push(`Độ tương phản thấp (${ratio.toFixed(1)}:1) — nên chọn mã tối trên nền sáng để quét nhanh.`);
+        }
+
+        if (messages.length > 0) {
+          contrastNoteEl.textContent = messages.join(' ');
+          contrastNoteEl.classList.add('show');
+        } else {
+          contrastNoteEl.textContent = '';
+          contrastNoteEl.classList.remove('show');
+        }
+      }
+
+      function normalizeUrl(rawInput) {
+        const trimmed = String(rawInput || '').replace(/[\r\n]+/g, ' ').trim();
+        if (!trimmed) {
+          return { ok: false, error: 'Vui lòng nhập liên kết (URL) trước khi tạo mã QR.' };
+        }
+
+        let candidate = trimmed;
+        let prependedHttps = false;
+
+        // Nếu có scheme khác http/https (ví dụ javascript:, data:, mailto:, ftp:)
+        if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(candidate) && !/^https?:\/\//i.test(candidate)) {
+          return { ok: false, error: 'Chỉ hỗ trợ liên kết http:// hoặc https:// để điện thoại gợi ý mở trình duyệt.' };
+        }
+
+        if (!/^https?:\/\//i.test(candidate)) {
+          candidate = 'https://' + candidate;
+          prependedHttps = true;
+        }
+
+        try {
+          const parsed = new URL(candidate);
+          if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+            return { ok: false, error: 'Liên kết phải bắt đầu bằng http:// hoặc https://.' };
+          }
+          const host = parsed.hostname;
+          if (!host || (!host.includes('.') && host !== 'localhost')) {
+            return { ok: false, error: 'Tên miền liên kết chưa hợp lệ (ví dụ: https://example.com).' };
+          }
+          return {
+            ok: true,
+            url: parsed.toString(),
+            prependedHttps,
+            changedByTrim: candidate !== trimmed,
+          };
+        } catch {
+          return { ok: false, error: 'Liên kết không hợp lệ. Vui lòng kiểm tra lại định dạng URL.' };
+        }
+      }
+
+      function waitForQRCodeLibrary(timeoutMs = 2500) {
+        if (typeof window.QRCode === 'function') return Promise.resolve(true);
+        return new Promise((resolve) => {
+          const start = Date.now();
+          const timer = setInterval(() => {
+            if (typeof window.QRCode === 'function') {
+              clearInterval(timer);
+              resolve(true);
+            } else if (Date.now() - start >= timeoutMs) {
+              clearInterval(timer);
+              resolve(false);
+            }
+          }, 80);
+        });
+      }
+
+      function drawScratchToCanvas(sourceEl, qrSize, darkColor, lightColor, caption) {
+        const quietZone = Math.max(28, Math.round(qrSize * 0.1));
+        const captionText = String(caption || '').trim();
+        const fontSize = Math.max(15, Math.min(26, Math.round(qrSize * 0.068)));
+        const captionSpace = captionText ? fontSize + 18 : 0;
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const totalW = qrSize + quietZone * 2;
+        const totalH = qrSize + quietZone * 2 + captionSpace;
+
+        canvas.width = Math.round(totalW * dpr);
+        canvas.height = Math.round(totalH * dpr);
+        canvas.style.width = `${totalW}px`;
+        canvas.style.height = `${totalH}px`;
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Không thể khởi tạo ngữ cảnh Canvas.');
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        // Nền trắng / màu nền + Quiet Zone rộng rãi
+        ctx.fillStyle = lightColor;
+        ctx.fillRect(0, 0, totalW, totalH);
+
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(sourceEl, quietZone, quietZone, qrSize, qrSize);
+
+        if (captionText) {
+          ctx.fillStyle = darkColor;
+          ctx.font = `700 ${fontSize}px Inter, system-ui, -apple-system, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          const textY = quietZone + qrSize + captionSpace / 2;
+          ctx.fillText(captionText, totalW / 2, textY, totalW - 32);
+        }
+
+        ctx.restore();
+      }
+
+      function renderFromScratch(qrSize, darkColor, lightColor, caption) {
+        const scratchCanvas = scratchEl.querySelector('canvas');
+        if (scratchCanvas && scratchCanvas.width > 0 && scratchCanvas.height > 0) {
+          drawScratchToCanvas(scratchCanvas, qrSize, darkColor, lightColor, caption);
+          return;
+        }
+
+        const scratchImg = scratchEl.querySelector('img');
+        if (scratchImg && scratchImg.complete && scratchImg.naturalWidth > 0) {
+          drawScratchToCanvas(scratchImg, qrSize, darkColor, lightColor, caption);
+          return;
+        }
+
+        throw new Error('Thư viện QRCode không tạo được ảnh nguồn.');
+      }
+
+      async function generateQR(showNotice = true) {
+        checkContrastWarning();
+
+        const norm = normalizeUrl(contentEl.value);
+        const ecc = eccEl.value || 'M';
+        const caption = nameEl.value.trim();
+        const fileName = sanitizeFileName(caption);
+
+        eccBadgeEl.textContent = `ECC: ${ecc}`;
+        filePreviewEl.textContent = `File: ${fileName}`;
+
+        if (!norm.ok) {
+          hasValidQR = false;
+          currentNormalizedUrl = '';
+          canvas.classList.remove('show');
+          qrLabelEl.classList.remove('show');
+          emptyMsgEl.style.display = 'block';
+          downloadBtn.disabled = true;
+          encodedUrlEl.textContent = 'Payload QR: —';
+          if (showNotice) showStatus(norm.error, 'warning');
+          return;
+        }
+
+        const loaded = await waitForQRCodeLibrary(2500);
+        if (!loaded) {
+          hasValidQR = false;
+          canvas.classList.remove('show');
+          qrLabelEl.classList.remove('show');
+          emptyMsgEl.style.display = 'block';
+          downloadBtn.disabled = true;
+          showStatus(
+            'Không tải được thư viện QRCode (cdnjs / jsDelivr). Vui lòng kiểm tra kết nối Internet hoặc tắt trình chặn script.',
+            'error',
+            0
+          );
+          return;
+        }
+
+        try {
+          const qrSize = parseInt(sizeEl.value, 10) || 280;
+          const darkColor = colorDarkEl.value || '#0f172a';
+          const lightColor = colorLightEl.value || '#ffffff';
+
+          scratchEl.innerHTML = '';
+          new QRCode(scratchEl, {
+            text: norm.url,
+            width: qrSize,
+            height: qrSize,
+            colorDark: darkColor,
+            colorLight: lightColor,
+            correctLevel: ECC_MAP[ecc](),
+          });
+
+          // qrcodejs có thể dựng canvas đồng bộ hoặc img bất đồng bộ
+          const scratchCanvas = scratchEl.querySelector('canvas');
+          if (scratchCanvas) {
+            renderFromScratch(qrSize, darkColor, lightColor, caption);
+          } else {
+            const scratchImg = scratchEl.querySelector('img');
+            if (!scratchImg) throw new Error('Không tìm thấy phần tử QR sau khi khởi tạo.');
+            await new Promise((resolve, reject) => {
+              if (scratchImg.complete && scratchImg.naturalWidth > 0) return resolve();
+              scratchImg.onload = () => resolve();
+              scratchImg.onerror = () => reject(new Error('Không thể tải ảnh mã QR.'));
+            });
+            renderFromScratch(qrSize, darkColor, lightColor, caption);
+          }
+
+          hasValidQR = true;
+          currentNormalizedUrl = norm.url;
+          encodedUrlEl.textContent = `Payload QR: ${norm.url}`;
+
+          canvas.classList.add('show');
+          emptyMsgEl.style.display = 'none';
+
+          if (caption) {
+            qrLabelEl.textContent = caption;
+            qrLabelEl.classList.add('show');
+          } else {
+            qrLabelEl.textContent = '';
+            qrLabelEl.classList.remove('show');
+          }
+
+          downloadBtn.disabled = false;
+
+          if (showNotice) {
+            if (norm.prependedHttps) {
+              showStatus(`Đã tự thêm https:// (${norm.url}) và tạo mã QR.`, 'info', 3500);
+            } else {
+              showStatus('Đã tạo mã QR thành công. Bạn có thể quét ngay bằng camera.', 'success', 2500);
+            }
+          }
+        } catch (err) {
+          hasValidQR = false;
+          canvas.classList.remove('show');
+          qrLabelEl.classList.remove('show');
+          emptyMsgEl.style.display = 'block';
+          downloadBtn.disabled = true;
+          showStatus(err && err.message ? err.message : 'Đã xảy ra lỗi khi tạo mã QR.', 'error', 5000);
+        }
+      }
+
+      function downloadPNG() {
+        if (!hasValidQR) {
+          showStatus('Chưa có mã QR hợp lệ để tải xuống.', 'warning');
+          return;
+        }
+        try {
+          const fileName = sanitizeFileName(nameEl.value);
+          const dataUrl = canvas.toDataURL('image/png');
+          const link = document.createElement('a');
+          link.href = dataUrl;
+          link.download = fileName;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          showStatus(`Đã tải ${fileName}`, 'success');
+        } catch (err) {
+          showStatus('Không thể xuất ảnh PNG (kiểm tra màu sắc/trình duyệt).', 'error');
+        }
+      }
+
+      function copyLink() {
+        const norm = normalizeUrl(contentEl.value);
+        const textToCopy = currentNormalizedUrl || (norm.ok ? norm.url : contentEl.value.trim());
+        if (!textToCopy) {
+          showStatus('Không có liên kết để sao chép.', 'warning');
+          return;
+        }
+
+        const execFallback = () => {
+          const ta = document.createElement('textarea');
+          ta.value = textToCopy;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(textToCopy)
+            .then(() => showStatus('Đã sao chép liên kết.', 'success'))
+            .catch(() => {
+              execFallback();
+              showStatus('Đã sao chép liên kết.', 'success');
+            });
+        } else {
+          execFallback();
+          showStatus('Đã sao chép liên kết.', 'success');
+        }
+      }
+
+      function resetForm() {
+        contentEl.value = 'https://example.com';
+        nameEl.value = '';
+        sizeEl.value = '280';
+        eccEl.value = 'M';
+        colorDarkEl.value = '#0f172a';
+        colorLightEl.value = '#ffffff';
+        checkContrastWarning();
+        generateQR(false);
+        showStatus('Đã đặt lại về mặc định.', 'info', 2200);
+      }
+
+      generateBtn.addEventListener('click', () => generateQR(true));
+      downloadBtn.addEventListener('click', downloadPNG);
+      copyBtn.addEventListener('click', copyLink);
+      resetBtn.addEventListener('click', resetForm);
+
+      [colorDarkEl, colorLightEl].forEach((el) => {
+        el.addEventListener('input', () => {
+          checkContrastWarning();
+          if (hasValidQR) generateQR(false);
+        });
+      });
+
+      [sizeEl, eccEl, nameEl].forEach((el) => {
+        el.addEventListener('change', () => {
+          if (hasValidQR) generateQR(false);
+        });
+      });
+
+      nameEl.addEventListener('input', () => {
+        filePreviewEl.textContent = `File: ${sanitizeFileName(nameEl.value)}`;
+        if (hasValidQR) generateQR(false);
+      });
+
+      document.querySelectorAll('.chip[data-url]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          contentEl.value = chip.dataset.url || 'https://example.com';
+          if (!nameEl.value.trim() && chip.dataset.name) {
+            nameEl.value = chip.dataset.name;
+          }
+          generateQR(true);
+        });
+      });
+
+      checkContrastWarning();
+      generateQR(false);
+    })();
+  </script>
+</body>
+</html>
